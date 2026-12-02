@@ -31,7 +31,7 @@ rutas/ → middleware/ (verificar token, verificar admin) → control/ → servi
 
 ## 2. Módulos frontend/backend
 
-### Backend 
+### Backend (estructura definida por el profesor)
 
 ```
 backend/
@@ -83,7 +83,7 @@ backend/
 frontend/
 ├── src/
 │   ├── api/
-│   │   └── api.js                # Axios: URL base, envía el Bearer token, detecta 401
+│   │   └── api.js                # Axios: URL base, envía el Bearer token, detecta 401 (excepto en el login)
 │   ├── context/
 │   │   └── AuthContext.jsx       # Guarda token y usuario; login y logout
 │   ├── components/
@@ -124,7 +124,7 @@ URL base: `http://localhost:<PORT>/api`
 | GET | `/clientes` | Token | — | `200` — lista de clientes | `401` | RF-07, RF-11 |
 | GET | `/clientes/:id` | Token | — | `200` — cliente con `registradoPor` (populate: nombre, rol) | `400`, `401`, `404` | RF-08, RF-11 |
 | POST | `/clientes` | Token | `nombre`, `telefono`, `correo`, `plan`, `monto`, `fechaInicio` | `201` — cliente creado | `400`, `401` | RF-05, RF-06 |
-| PUT | `/clientes/:id` | Token | Campos a modificar | `200` — cliente actualizado | `400`, `401`, `404` | RF-09, RF-06 |
+| PUT | `/clientes/:id` | Token | Campos a modificar (se ignoran `registradoPor` y `fechaVencimiento`) | `200` — cliente actualizado | `400`, `401`, `404` | RF-09, RF-06 |
 | DELETE | `/clientes/:id` | Token + admin | — | `200` — "Cliente eliminado" | `400`, `401`, `403`, `404` | RF-10 |
 
 **Formato de error** (igual en todos los endpoints):
@@ -138,13 +138,13 @@ URL base: `http://localhost:<PORT>/api`
 **Registro**
 1. El frontend envía `nombre`, `correo` y `password` a `POST /api/auth/register`.
 2. `authService` revisa que el correo no exista, hace el hash de la contraseña con `bcrypt.hash` (10 rondas) y guarda el usuario con rol `recepcionista`, ignorando cualquier rol enviado.
-3. Responde `201` sin la contraseña.
+3. Quita el `password` del usuario creado (`select: false` solo aplica en las búsquedas) y responde `201` sin la contraseña.
 
 **Inicio de sesión**
 1. El frontend envía `correo` y `password` a `POST /api/auth/login`.
-2. `authService` busca el usuario por correo y compara con `bcrypt.compare`.
+2. `authService` busca el usuario por correo con `.select('+password')` (porque el campo tiene `select: false`) y compara con `bcrypt.compare`.
 3. Si no coincide, responde `401` "Credenciales incorrectas".
-4. Si coincide, firma el token con `jwt.sign({ id, rol }, JWT_SECRET, { expiresIn: '1h' })`.
+4. Si coincide, firma el token con `jwt.sign({ id, rol }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })`.
 5. Responde `200` con `token` y los datos del usuario.
 6. El frontend guarda el token y el usuario en `localStorage` mediante `AuthContext`.
 
@@ -152,13 +152,13 @@ URL base: `http://localhost:<PORT>/api`
 1. `api.js` agrega el header `Authorization: Bearer <token>` a cada petición.
 2. `verificarToken.js` revisa que exista el header y que empiece con `Bearer `; si no, responde `401` "Token no proporcionado".
 3. Ejecuta `jwt.verify(token, JWT_SECRET)`, que **verifica la firma y la expiración**. No se usa `jwt.decode`, porque solo lee el contenido sin comprobar que el token sea auténtico.
-4. Si la firma no es válida, responde `401` "Token inválido"; si expiró (`TokenExpiredError`), responde `401` "Token expirado".
+4. Primero revisa si expiró (`TokenExpiredError`) y responde `401` "Token expirado"; si no expiró y la firma no es válida, responde `401` "Token inválido". El orden importa porque `TokenExpiredError` es un tipo de `JsonWebTokenError`.
 5. Si es válido, guarda `{ id, rol }` en `req.usuario` y continúa.
 6. En `DELETE`, `esAdmin.js` revisa `req.usuario.rol === 'admin'`; si no, responde `403`.
 
 **Cierre de sesión y expiración**
 1. Al cerrar sesión, `AuthContext` borra el token y el usuario de `localStorage` y redirige a `/login`.
-2. Si cualquier petición responde `401`, el interceptor de `api.js` hace lo mismo.
+2. Si cualquier petición responde `401`, el interceptor de `api.js` hace lo mismo, excepto en `POST /auth/login`, para que se vea el mensaje "Credenciales incorrectas".
 
 ## 5. Modelos MongoDB
 
@@ -179,10 +179,10 @@ URL base: `http://localhost:<PORT>/api`
 | `nombre` | String | `required`, `trim` |
 | `telefono` | String | `required`, `unique`, `trim`, 10 dígitos |
 | `correo` | String | Opcional, `lowercase`, `trim`, formato de correo |
-| `plan` | String | `required`, `enum: ['visita', 'semanal', 'mensual', 'anual']` |
-| `monto` | Number | `required`, `min: 0.01` |
+| `plan` | String | `required`, `enum: ['visita', 'semanal', 'mensual', 'anual']`, mensaje "Plan no válido" |
+| `monto` | Number | `required`, `min: 0.01`, mensaje "El monto debe ser mayor a 0" |
 | `fechaInicio` | Date | `required` |
-| `fechaVencimiento` | Date | `required`; la calcula `clienteService`, no se recibe del formulario |
+| `fechaVencimiento` | Date | `required`; la calcula `clienteService`, no se recibe del formulario; al actualizar se usa `findById` → modificar → `save()` para recalcularla y para que corran las validaciones |
 | `registradoPor` | ObjectId | `required`, `ref: 'Usuario'`; se toma de `req.usuario.id` |
 | `createdAt`, `updatedAt` | Date | Automáticos (`timestamps: true`) |
 | `estado` | Virtual | `VIGENTE` o `VENCIDA` (no se guarda; se calcula al responder) |
@@ -249,7 +249,7 @@ FRONTEND_URL=http://localhost:5173
 | D-09 | `jwt.verify` en el middleware, nunca `jwt.decode`. | `verify` comprueba la firma y la expiración. |
 | D-10 | `estado` y `diasRestantes` como virtuals de Mongoose. | Se calculan siempre con la fecha actual y no se guardan datos que caducan. |
 | D-11 | La lógica de negocio vive en `services/` y no en `control/`. | Respeta la estructura del profesor y separa responsabilidades. |
-| D-12 | Validaciones en el schema de Mongoose y un solo `manejoErrores.js`. | Evita repetir código y da respuestas de error uniformes. |
+| D-12 | Validaciones en el schema de Mongoose y un solo `manejoErrores.js`; el duplicado (11000) se identifica con `err.keyValue` para dar el mensaje del campo repetido, y el servicio lanza el "no encontrado" como un error con `status` 404. | Evita repetir código y da respuestas de error uniformes. |
 | D-13 | Express 5. | Envía automáticamente al manejador de errores los errores de funciones `async`. |
 | D-14 | `config/imagenes.js` y la carpeta `imagenes/` se conservan pero no se usan. | Se respeta la estructura; la foto del cliente quedó fuera del MVP. |
 | D-15 | Backend y frontend en carpetas separadas (`backend/` y `frontend/`). | Cada uno tiene su `package.json` y se ejecuta por separado. |
@@ -262,7 +262,7 @@ FRONTEND_URL=http://localhost:5173
 | R-01 | `bcrypt` es un paquete nativo y puede fallar al instalarse en Windows. | Alto | Instalarlo desde el primer día; si falla, cambiar a `bcryptjs` 3.0.3, que tiene la misma API. |
 | R-02 | Subir el `.env` al repositorio por error. | Alto | Agregar `.env` a `.gitignore` antes del primer commit y revisar con `git status`. |
 | R-03 | Errores de CORS al conectar el frontend con el backend. | Medio | Configurar `cors` con `FRONTEND_URL` desde el inicio. |
-| R-04 | Diferencias de zona horaria al calcular el vencimiento y el estado. | Medio | Comparar solo fechas (sin hora) y probar el caso "vence hoy" (CL-15). |
+| R-04 | Diferencias de zona horaria al calcular el vencimiento y el estado. | Medio | Comparar solo fechas (sin hora), mostrar las fechas en el frontend con `timeZone: 'UTC'` y probar el caso "vence hoy" (CL-15). |
 | R-05 | Usar `jwt.decode` en lugar de `jwt.verify`. | Alto | Revisión de código del middleware y prueba con un token alterado (CL-07). |
 | R-06 | Retraso en el backend que bloquee al frontend. | Medio | Definir primero el formato de los endpoints (sección 3) y probarlos con Postman antes de conectar. |
 | R-07 | Versiones distintas de Node.js entre los integrantes. | Medio | Todos usan Node.js 26.14.0 y se instala con `npm ci` a partir de `package-lock.json`. |
