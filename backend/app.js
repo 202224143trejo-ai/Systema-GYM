@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const manejoErrores = require('./middleware/manejoErrores');
 
 const app = express();
 
@@ -9,10 +10,11 @@ app.use(cors({ origin: process.env.FRONTEND_URL }));
 // Permite leer el cuerpo de las peticiones en formato JSON
 app.use(express.json());
 
-// Aquí se montan las rutas:
+// Aquí se montan las rutas (siempre ANTES de manejoErrores):
 // T-10: /api/auth
 // T-16: /api/clientes
 
-// Al final va el manejo de errores (T-17)
+// Manejo de errores: siempre al final (T-17)
+app.use(manejoErrores);
 
 module.exports = app;
