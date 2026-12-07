@@ -221,7 +221,7 @@ Usuario (1) ───────────────< Cliente (N)
 | React Router DOM | 7.18.7 | Navegación entre pantallas |
 | Axios | 1.21.1 | Consumo de la API |
 | Postman | 12.34.2 | Pruebas de la API |
-| MongoDB Compass | 1.53.2 | Conectarse a Atlas, revisar los datos y asignar el rol admin |
+| Explorador de datos de MongoDB Atlas | — (en el navegador) | Revisar los datos y asignar el rol admin |
 | Jira Cloud | — | Gestión de tareas del sprint |
 
 **Variables de entorno del backend (`.env`):**
@@ -242,7 +242,7 @@ FRONTEND_URL=http://localhost:5173
 | D-02 | Los datos de la membresía van dentro del Cliente. | Evita un tercer modelo y aun así permite saber si la membresía está vigente. |
 | D-03 | Relación por referencia (`registradoPor`), no embebida. | El Usuario es una entidad independiente que se usa para el login. |
 | D-04 | Eliminación con DELETE real. | Lo pide el CRUD del proyecto. |
-| D-05 | Registro público con rol `recepcionista` forzado; el admin se asigna en MongoDB Compass. | Evita que cualquiera se registre como administrador. |
+| D-05 | Registro público con rol `recepcionista` forzado; el admin se asigna en el Explorador de datos de MongoDB Atlas. | Evita que cualquiera se registre como administrador. |
 | D-06 | Roles como extra: solo el admin elimina. | Agrega autorización además de la autenticación. |
 | D-07 | El registro no regresa token; el usuario inicia sesión después. | Separa el registro del login y mantiene un solo punto donde se firma el JWT. |
 | D-08 | JWT con expiración de 1 hora, guardado en `localStorage`. | Es razonable para el alcance académico. |
@@ -266,7 +266,7 @@ FRONTEND_URL=http://localhost:5173
 | R-05 | Usar `jwt.decode` en lugar de `jwt.verify`. | Alto | Revisión de código del middleware y prueba con un token alterado (CL-07). |
 | R-06 | Retraso en el backend que bloquee al frontend. | Medio | Definir primero el formato de los endpoints (sección 3) y probarlos con Postman antes de conectar. |
 | R-07 | Versiones distintas de Node.js entre los integrantes. | Medio | Todos usan Node.js 26.14.0 y se instala con `npm ci` a partir de `package-lock.json`. |
-| R-08 | No tener un usuario admin para probar el DELETE. | Bajo | Cambiar el rol de un usuario a `admin` en MongoDB Compass al iniciar las pruebas. |
+| R-08 | No tener un usuario admin para probar el DELETE. | Bajo | Cambiar el rol de un usuario a `admin` en el Explorador de datos de MongoDB Atlas al iniciar las pruebas. |
 | R-09 | El sprint de 15 días no alcanza. | Medio | Seguir el orden de `tasks.md`; los roles son extra y se pueden recortar. |
 | R-10 | Atlas rechaza la conexión porque la IP de un integrante no está en **Network Access**. | Alto | Agregar la IP de cada integrante en Network Access (o `0.0.0.0/0` solo durante el desarrollo). |
 | R-11 | Compartir el usuario y la contraseña de Atlas por un medio inseguro o subirlos al repositorio. | Alto | La cadena de conexión solo va en `.env`; se comparte por mensaje privado, nunca en el repositorio. |
