@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const manejoErrores = require('./middleware/manejoErrores');
 const authRutas = require('./rutas/authRutas');
+const clienteRutas = require('./rutas/clienteRutas');
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use(express.json());
 // T-10: /api/auth
 app.use('/api/auth', authRutas);
 // T-16: /api/clientes
+app.use('/api/clientes', clienteRutas);
 
 // Manejo de errores: siempre al final (T-17)
 app.use(manejoErrores);
