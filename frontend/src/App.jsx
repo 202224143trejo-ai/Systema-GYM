@@ -3,6 +3,7 @@ import Login from './pages/Login.jsx';
 import Registro from './pages/Registro.jsx';
 import ClientesLista from './pages/ClientesLista.jsx';
 import ClienteForm from './pages/ClienteForm.jsx';
+import ClienteDetalle from './pages/ClienteDetalle.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 import Navbar from './components/Navbar.jsx';
 
@@ -30,6 +31,7 @@ function App() {
         <Route element={<LayoutPrivado />}>
           <Route path="/clientes" element={<ClientesLista />} />
           <Route path="/clientes/nuevo" element={<ClienteForm />} />
+          <Route path="/clientes/:id" element={<ClienteDetalle />} />
         </Route>
       </Route>
 
