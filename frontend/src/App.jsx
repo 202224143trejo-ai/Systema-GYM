@@ -29,6 +29,7 @@ function App() {
       {/* Pantallas privadas: solo con sesión */}
       <Route element={<RutaProtegida />}>
         <Route element={<LayoutPrivado />}>
+          <Route path="/clientes/:id/editar" element={<ClienteForm />} />
           <Route path="/clientes" element={<ClientesLista />} />
           <Route path="/clientes/nuevo" element={<ClienteForm />} />
           <Route path="/clientes/:id" element={<ClienteDetalle />} />
