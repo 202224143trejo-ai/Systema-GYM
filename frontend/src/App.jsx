@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import Login from './pages/Login.jsx';
 import Registro from './pages/Registro.jsx';
+import ClientesLista from './pages/ClientesLista.jsx';
 import ClienteForm from './pages/ClienteForm.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 import Navbar from './components/Navbar.jsx';
@@ -17,16 +18,6 @@ function LayoutPrivado() {
   );
 }
 
-// Lugar de la lista de clientes: se reemplaza por ClientesLista.jsx en la T-26
-function ClientesPendiente() {
-  return (
-    <div>
-      <h2>Clientes</h2>
-      <p>Aquí irá la lista de clientes (T-26).</p>
-    </div>
-  );
-}
-
 function App() {
   return (
     <Routes>
@@ -37,7 +28,7 @@ function App() {
       {/* Pantallas privadas: solo con sesión */}
       <Route element={<RutaProtegida />}>
         <Route element={<LayoutPrivado />}>
-          <Route path="/clientes" element={<ClientesPendiente />} />
+          <Route path="/clientes" element={<ClientesLista />} />
           <Route path="/clientes/nuevo" element={<ClienteForm />} />
         </Route>
       </Route>
