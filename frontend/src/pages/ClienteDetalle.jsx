@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/api.js';
 import Mensaje from '../components/Mensaje.jsx';
+import BotonEliminar from '../components/BotonEliminar.jsx';
 
 // T-29: detalle de un cliente (GET /api/clientes/:id)
 // Muestra sus datos, el estado de la membresía, los días restantes y quién lo registró.
@@ -34,6 +35,7 @@ const estiloValor = { padding: '8px 12px', borderBottom: '1px solid #ddd' };
 
 function ClienteDetalle() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [cliente, setCliente] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -131,9 +133,16 @@ function ClienteDetalle() {
         </tbody>
       </table>
 
+      {/* T-30: acciones del cliente */}
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 16 }}>
+        <Link to={`/clientes/${cliente._id}/editar`} style={{ padding: '6px 12px' }}>Editar</Link>
+        {/* Si se elimina, regresa a la lista */}
+        <BotonEliminar id={cliente._id} nombre={cliente.nombre} onEliminado={() => navigate('/clientes')} />
+      </div>
+
       <Link to="/clientes">← Volver a la lista</Link>
     </div>
   );
 }
 
-export default ClienteDetalle;
+export default ClienteDetalle;

@@ -36,8 +36,7 @@ rutas/ → middleware/ (verificar token, verificar admin) → control/ → servi
 ```
 backend/
 ├── config/
-│   ├── db.js                     # Conexión a MongoDB Atlas con Mongoose
-│   └── imagenes.js               # Se conserva por la estructura; no se usa en el MVP
+│   └── db.js                     # Conexión a MongoDB Atlas con Mongoose
 ├── control/
 │   ├── authControl.js            # registrar, login
 │   └── clienteControl.js         # crear, listar, obtener, actualizar, eliminar
@@ -63,6 +62,7 @@ backend/
 │   ├── authService.js            # Hash bcrypt, comparar, firmar JWT
 │   └── clienteService.js         # CRUD y cálculo de fecha de vencimiento
 ├── .env
+├── .env.example                  # Mismas variables sin valores (sí se sube a Git)
 ├── .gitignore
 ├── app.js                        # Configura Express: JSON, CORS, rutas, manejo de errores
 ├── index.js                      # Conecta a MongoDB y levanta el servidor
@@ -89,7 +89,8 @@ frontend/
 │   ├── components/
 │   │   ├── RutaProtegida.jsx     # Redirige al login si no hay sesión
 │   │   ├── Navbar.jsx            # Nombre del usuario y botón de cerrar sesión
-│   │   └── Mensaje.jsx           # Mensajes de éxito y de error
+│   │   ├── Mensaje.jsx           # Mensajes de éxito y de error
+│   │   └── BotonEliminar.jsx     # Eliminar con confirmación (lista y detalle)
 │   ├── pages/
 │   │   ├── Login.jsx
 │   │   ├── Registro.jsx
@@ -99,6 +100,7 @@ frontend/
 │   ├── App.jsx                   # Rutas de la aplicación
 │   └── main.jsx
 ├── .env                          # VITE_API_URL
+├── .env.example                  # VITE_API_URL de ejemplo (sí se sube a Git)
 ├── index.html
 ├── package.json
 └── vite.config.js
@@ -119,12 +121,12 @@ URL base: `http://localhost:<PORT>/api`
 
 | Método | Ruta | Protección | Cuerpo (JSON) | Respuesta correcta | Errores | RF |
 |---|---|---|---|---|---|---|
-| POST | `/auth/register` | Pública | `nombre`, `correo`, `password` | `201` — usuario creado (sin password) | `400` | RF-01 |
+| POST | `/auth/register` | Pública | `nombre`, `correo`, `password` | `201` — `mensaje` y `usuario` (sin password) | `400` | RF-01 |
 | POST | `/auth/login` | Pública | `correo`, `password` | `200` — `token` y `usuario` (id, nombre, correo, rol) | `400`, `401` | RF-02 |
 | GET | `/clientes` | Token | — | `200` — lista de clientes | `401` | RF-07, RF-11 |
 | GET | `/clientes/:id` | Token | — | `200` — cliente con `registradoPor` (populate: nombre, rol) | `400`, `401`, `404` | RF-08, RF-11 |
-| POST | `/clientes` | Token | `nombre`, `telefono`, `correo`, `plan`, `monto`, `fechaInicio` | `201` — cliente creado | `400`, `401` | RF-05, RF-06 |
-| PUT | `/clientes/:id` | Token | Campos a modificar (se ignoran `registradoPor` y `fechaVencimiento`) | `200` — cliente actualizado | `400`, `401`, `404` | RF-09, RF-06 |
+| POST | `/clientes` | Token | `nombre`, `telefono`, `correo`, `plan`, `monto`, `fechaInicio` | `201` — `mensaje` y `cliente` creado | `400`, `401` | RF-05, RF-06 |
+| PUT | `/clientes/:id` | Token | Campos a modificar (se ignoran `registradoPor` y `fechaVencimiento`) | `200` — `mensaje` y `cliente` actualizado | `400`, `401`, `404` | RF-09, RF-06 |
 | DELETE | `/clientes/:id` | Token + admin | — | `200` — "Cliente eliminado" | `400`, `401`, `403`, `404` | RF-10 |
 
 **Formato de error** (igual en todos los endpoints):
@@ -249,11 +251,12 @@ FRONTEND_URL=http://localhost:5173
 | D-09 | `jwt.verify` en el middleware, nunca `jwt.decode`. | `verify` comprueba la firma y la expiración. |
 | D-10 | `estado` y `diasRestantes` como virtuals de Mongoose. | Se calculan siempre con la fecha actual y no se guardan datos que caducan. |
 | D-11 | La lógica de negocio vive en `services/` y no en `control/`. | Respeta la estructura del profesor y separa responsabilidades. |
-| D-12 | Validaciones en el schema de Mongoose y un solo `manejoErrores.js`; el duplicado (11000) se identifica con `err.keyValue` para dar el mensaje del campo repetido, y el servicio lanza el "no encontrado" como un error con `status` 404. | Evita repetir código y da respuestas de error uniformes. |
+| D-12 | Validaciones en el schema de Mongoose y un solo `manejoErrores.js`; el duplicado (11000) se identifica con `err.keyValue` para dar el mensaje del campo repetido, y el servicio lanza el "no encontrado" como un error con `status` 404; un JSON mal escrito en el cuerpo responde `400`. | Evita repetir código y da respuestas de error uniformes. |
 | D-13 | Express 5. | Envía automáticamente al manejador de errores los errores de funciones `async`. |
-| D-14 | `config/imagenes.js` y la carpeta `imagenes/` se conservan pero no se usan. | Se respeta la estructura; la foto del cliente quedó fuera del MVP. |
+| D-14 | La carpeta `imagenes/` se conserva (con `.gitkeep`) pero no se usa. | Se respeta la estructura; la foto del cliente quedó fuera del MVP. |
 | D-15 | Backend y frontend en carpetas separadas (`backend/` y `frontend/`). | Cada uno tiene su `package.json` y se ejecuta por separado. |
 | D-16 | Base de datos en MongoDB Atlas (clúster gratuito), con una sola base de datos `gym` compartida por el equipo. | Los 4 integrantes trabajan sobre los mismos datos sin instalar MongoDB en cada computadora. |
+| D-17 | Ramas en Git: una por integrante → PR a `develop` (rama de pruebas) → PR de `develop` a `main` (protegida, requiere 1 aprobación). | Lo pidió el profesor: se prueba todo junto en `develop` antes de pasarlo a `main`. |
 
 ## 9. Riesgos
 
