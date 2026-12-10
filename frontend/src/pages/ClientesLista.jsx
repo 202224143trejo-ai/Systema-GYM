@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/api.js';
 import Mensaje from '../components/Mensaje.jsx';
+import BotonEliminar from '../components/BotonEliminar.jsx';
 
 // Muestra la fecha tal como se guardó (UTC), sin que se recorra un día por la zona horaria
 function formatearFecha(fecha) {
@@ -14,6 +16,15 @@ function formatearFecha(fecha) {
 }
 
 const estiloCelda = { padding: '8px 12px', borderBottom: '1px solid #ddd', textAlign: 'left' };
+const estiloBotonNuevo = {
+  display: 'inline-block',
+  padding: '8px 16px',
+  marginBottom: 16,
+  background: '#1565c0',
+  color: '#fff',
+  borderRadius: 4,
+  textDecoration: 'none',
+};
 
 function ClientesLista() {
   const [clientes, setClientes] = useState([]);
@@ -43,6 +54,9 @@ function ClientesLista() {
     <div style={{ textAlign: 'left' }}>
       <h2>Clientes</h2>
 
+      {/* T-30: acceso al formulario de nuevo cliente */}
+      <Link to="/clientes/nuevo" style={estiloBotonNuevo}>+ Nuevo cliente</Link>
+
       <Mensaje error={error} />
 
       {!error && clientes.length === 0 && <p>No hay clientes registrados.</p>}
@@ -56,12 +70,16 @@ function ClientesLista() {
               <th style={estiloCelda}>Plan</th>
               <th style={estiloCelda}>Vencimiento</th>
               <th style={estiloCelda}>Estado</th>
+              <th style={estiloCelda}>Acciones</th>
             </tr>
           </thead>
           <tbody>
             {clientes.map((cliente) => (
               <tr key={cliente._id}>
-                <td style={estiloCelda}>{cliente.nombre}</td>
+                <td style={estiloCelda}>
+                  {/* El nombre lleva al detalle del cliente */}
+                  <Link to={`/clientes/${cliente._id}`}>{cliente.nombre}</Link>
+                </td>
                 <td style={estiloCelda}>{cliente.telefono}</td>
                 <td style={estiloCelda}>{cliente.plan}</td>
                 <td style={estiloCelda}>{formatearFecha(cliente.fechaVencimiento)}</td>
@@ -78,6 +96,15 @@ function ClientesLista() {
                     {cliente.estado}
                   </span>
                 </td>
+                <td style={estiloCelda}>
+                  <Link to={`/clientes/${cliente._id}/editar`} style={{ marginRight: 12 }}>Editar</Link>
+                  {/* T-30: eliminar con confirmación; si se borra, se quita de la lista */}
+                  <BotonEliminar
+                    id={cliente._id}
+                    nombre={cliente.nombre}
+                    onEliminado={(idEliminado) => setClientes(clientes.filter((c) => c._id !== idEliminado))}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -87,4 +114,4 @@ function ClientesLista() {
   );
 }
 
-export default ClientesLista;
+export default ClientesLista;
